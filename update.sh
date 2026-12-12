@@ -27,6 +27,28 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
+# TrueNAS includes this file in its own Compose project. Running a second
+# project here would create empty volumes even with the same Compose file.
+truenas_app=false
+if command -v midclt >/dev/null; then
+  count=$(midclt call app.query '[["id","=","whatsapp-backup"]]' '{"count":true}')
+  case "$count" in
+    0) ;;
+    1)
+      if ! midclt call app.config whatsapp-backup |
+        jq -e --arg path "$PWD/docker-compose.yml" '.include == [$path]' >/dev/null; then
+        echo "Cannot verify the TrueNAS app uses this checkout. Check its Compose include path." >&2
+        exit 1
+      fi
+      truenas_app=true
+      ;;
+    *)
+      echo "Cannot determine who manages WhatsApp Backup. Check TrueNAS Apps." >&2
+      exit 1
+      ;;
+  esac
+fi
+
 run_git fetch origin main
 
 # Local modifications or unpushed local commits would be lost by the reset.
@@ -47,9 +69,16 @@ run_git reset --hard origin/main
 
 # Build before stopping the old stack: on build failure the running service
 # stays up, and downtime is limited to the container recreation.
-docker compose build --no-cache --pull
-docker compose down
-docker compose up -d
+if "$truenas_app"; then
+  echo "Updating WhatsApp Backup through TrueNAS Apps." >&2
+  docker compose -p ix-whatsapp-backup build --no-cache --pull
+  # app.start recreates the app even when it is already running.
+  midclt call -j app.start whatsapp-backup
+else
+  docker compose build --no-cache --pull
+  docker compose down
+  docker compose up -d
+fi
 
 # Parse instead of sourcing .env (arbitrary shell); sudo scrubs the env.
 web_port="$(sed -n 's/^WEB_PORT=//p' .env | tail -n1 | tr -d "\"'")"

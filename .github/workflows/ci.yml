@@ -26,6 +26,9 @@ jobs:
       - name: Compile sources (syntax check)
         run: python -m compileall app
 
+      - name: Test deployment updates
+        run: python -m unittest discover -s tests -p test_update.py
+
       # docker/metadata-action labels images with the repository license
       # alone. The image bundles more, so the Dockerfile states the full
       # expression and the release workflow must pass it through.

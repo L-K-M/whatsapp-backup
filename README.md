@@ -44,7 +44,16 @@ Update:
 sudo ./update.sh
 ```
 
-Manual equivalent:
+On TrueNAS, name the custom app `whatsapp-backup` and set its Compose
+`include` to the absolute path of this checkout's `docker-compose.yml`.
+Add `COMPOSE_PROJECT_NAME=ix-whatsapp-backup` to this checkout's `.env`
+and manage starts and stops through Apps. The updater checks the include
+path, builds the image, and asks TrueNAS to recreate the app. Running
+another Compose project creates separate session and media volumes.
+If you already have two projects, back up both sets of volumes and the
+archive before switching. Changing the project name alone does not migrate data.
+
+Manual equivalent for standalone Docker Compose installations:
 
 ```bash
 docker compose down
