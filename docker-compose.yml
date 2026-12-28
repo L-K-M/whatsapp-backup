@@ -4,8 +4,8 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        WACLI_REPO: ${WACLI_REPO:-https://github.com/steipete/wacli.git}
-        WACLI_REF: ${WACLI_REF:-main}
+        WACLI_REPO: ${WACLI_REPO:-https://github.com/openclaw/wacli.git}
+        WACLI_REF: ${WACLI_REF:-b33b373546c5640ef49c74d692a410d2c6bdd96a}
     image: whatsapp-backup:${IMAGE_TAG:-latest}
     container_name: whatsapp-backup
     environment:
