@@ -2,20 +2,22 @@
 
 FROM golang:1.27-bookworm AS wacli-builder
 
-ARG WACLI_REPO=https://github.com/steipete/wacli.git
-ARG WACLI_REF=main
+ARG WACLI_REPO=https://github.com/openclaw/wacli.git
+ARG WACLI_REF=b33b373546c5640ef49c74d692a410d2c6bdd96a
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src/wacli
-RUN git clone --depth 1 --branch "${WACLI_REF}" "${WACLI_REPO}" .
-COPY patches/wacli /tmp/wacli-patches
-RUN git apply /tmp/wacli-patches/session-sqlite.patch \
-    && cp /tmp/wacli-patches/session_sqlite_test.go internal/wa/backup_session_sqlite_test.go \
-    && go test -tags sqlite_fts5 ./internal/wa
-RUN go build -tags sqlite_fts5 -o /out/wacli ./cmd/wacli \
+RUN git init -q . \
+    && git remote add origin "$WACLI_REPO" \
+    && git fetch --depth 1 origin "$WACLI_REF" \
+    && git checkout -q --detach FETCH_HEAD
+COPY patches/wacli/session_sqlite_test.go internal/wa/backup_session_sqlite_test.go
+RUN go test -tags sqlite_fts5 ./internal/wa
+RUN rm internal/wa/backup_session_sqlite_test.go && test -z "$(git status --porcelain)" \
+    && go build -tags sqlite_fts5 -o /out/wacli ./cmd/wacli \
     && strip /out/wacli
 
 
@@ -51,9 +53,8 @@ COPY --from=web-builder /src/whatsapp-backup/ui/dist/Third-Party-Notices.txt /tm
 RUN repo=$(git remote get-url origin) \
     && python3 /tmp/licenses/go-dart-notices.py go --binary /out/wacli --title wacli \
          --main-dir /src/wacli --main-source "${repo%.git}/tree/{revision}" \
-         --main-note "Built with the patches in patches/wacli/ of https://github.com/L-K-M/whatsapp-backup applied." \
          --note "This file covers the whatsapp-backup Docker image: the wacli binary first, then the web UI, whose notices are appended at the end." \
-         --note "wacli links go.mau.fi/libsignal (GPL-3.0-only), so the wacli binary is a combined work distributed under GPL-3.0-only. Its source is wacli at the revision on its Source line with the patches its entry names, and the exact module versions listed below." \
+         --note "wacli links go.mau.fi/libsignal (GPL-3.0-only), so the wacli binary is a combined work distributed under GPL-3.0-only. Its source is wacli at the revision on its Source line and the exact module versions listed below." \
          --overrides /tmp/licenses/go-overrides.json \
          --append /tmp/licenses/web-ui-Third-Party-Notices.txt \
          -o /out/notices/Third-Party-Notices.txt
@@ -108,7 +109,7 @@ RUN doc=/usr/share/doc/whatsapp-backup \
     && test -s "$doc/LICENSE" \
     && test -s /app/web/Third-Party-Notices.txt \
     && test -s "$(python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')/LICENSE.txt" \
-    && for sentinel in '^Go standard library and runtime ' 'Note: Built with the patches in patches/wacli/' \
+    && for sentinel in '^Go standard library and runtime ' '^Source: .*/tree/[0-9a-f]' \
          '^go.mau.fi/libsignal ' '^go.mau.fi/whatsmeow ' 'Sysfont' 'Geneva 9.1' 'SIL OPEN FONT LICENSE Version 1.1'; do \
          grep -q "$sentinel" "$doc/Third-Party-Notices.txt" \
            || { echo "Third-Party-Notices.txt lacks '$sentinel'" >&2; exit 1; }; \

@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > LLM disclosure: This codebase was written with substantial help from large language models: AI coding agents working from the [`AGENTS.md`](AGENTS.md) brief in this repo.
 
-Dockerized WhatsApp backup service built around [`steipete/wacli`](https://github.com/steipete/wacli). It exposes a local web UI for QR login, sync status, browsing, and searching backed-up messages.
+Dockerized WhatsApp backup service built around [`openclaw/wacli`](https://github.com/openclaw/wacli). It exposes a local web UI for QR login, sync status, browsing, and searching backed-up messages.
 
 > [!CAUTION]
 > Do not expose this service directly to the Internet. It does not implement any authentication or security measures, and the WhatsApp session it manages has access to all your messages and media. Use it only on a trusted local network or behind a secure VPN.
@@ -99,7 +99,7 @@ Key `.env` values:
 - `AUTH_STATUS_ERROR_THRESHOLD`: consecutive failed authentication checks before they count as an outage. A single transient check error does not alert; a definitive "not authenticated" result still alerts immediately. Default: `4`.
 - `WACLI_REPO` / `WACLI_REF`: source used to build `wacli` into the image.
 
-The image applies `patches/wacli/session-sqlite.patch` to prevent session database lock errors during login and sync. Each build tests concurrent session reads and writes against the patched source, including an existing session database.
+The default build pins an upstream revision with WAL and immediate transactions for the session database. Each build tests concurrent reads and writes, including an existing session database. If an older .env sets `WACLI_REF=main`, remove that line to use the tested revision.
 
 Authentication checks use `wacli --read-only auth status` to avoid competing with sync writes. Each build tests this with the compiled CLI while a session write remains open.
 
@@ -161,8 +161,8 @@ web UI's Svelte, markdown-it and other npm packages, and the Sysfont and
 Geneva 9.1 fonts (SIL Open Font License 1.1); Flask and its Python
 dependencies; and tini. Because `wacli` links libsignal, the `wacli` binary
 is distributed under GPL-3.0-only as a combined work; the source pointers
-for it and its modules are in `Third-Party-Notices.txt`. `patches/wacli/`
-modifies wacli's MIT-licensed source.
+for it and its modules are in `Third-Party-Notices.txt`. The additional
+SQLite tests in `patches/wacli/` run only during the build.
 
 The notices ship in the image in `/usr/share/doc/whatsapp-backup/`:
 `Third-Party-Notices.txt` for `wacli`, its Go modules and the web UI, and

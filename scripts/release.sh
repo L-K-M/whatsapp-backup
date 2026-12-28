@@ -4,7 +4,7 @@
 # to build the Docker image and push it to GHCR (ghcr.io/l-k-m/whatsapp-backup, tagged
 # X.Y.Z, X.Y, and latest; :latest skipped for pre-releases like v1.2.3-rc.1). Nothing
 # committed declares a version — the Dockerfile builds upstream wacli from the
-# WACLI_REF *branch* (main) and CI's metadata-action derives every image tag from the
+# WACLI_REF revision and CI's metadata-action derives every image tag from the
 # git tag — so the tag is the only source of truth: nothing to bump or commit, and the
 # version argument is required.
 #

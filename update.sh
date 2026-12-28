@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # update.sh - sync the latest app code, rebuild the image, and restart.
 #
-# The Dockerfile clones upstream wacli from the WACLI_REF *branch* at build
-# time, so a plain `docker compose build` would reuse the cached layer and
+# WACLI_REF defaults to a pinned commit but can name a branch. For a
+# branch, a plain `docker compose build` would reuse the cached layer and
 # keep the old wacli build. `--no-cache` is therefore required on every
 # update. `--pull` covers the other stale layer: it refetches the FROM base
 # image, which `--no-cache` alone leaves cached forever.
